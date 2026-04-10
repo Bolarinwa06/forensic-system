@@ -1,0 +1,12 @@
+# render.yaml — Render deployment config for ForensicAI (Streamlit)
+# Place this file at the ROOT of your GitHub repo
+
+services:
+  - type: web
+    name: forensic-ai-dashboard
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run dashboard/app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0

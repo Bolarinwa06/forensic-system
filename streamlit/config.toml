@@ -1,0 +1,18 @@
+# .streamlit/config.toml
+# Place this at: forensic-system/.streamlit/config.toml
+
+[server]
+headless = true
+enableCORS = false
+enableXsrfProtection = false
+port = 8501
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+backgroundColor = "#090c10"
+secondaryBackgroundColor = "#0d1117"
+textColor = "#e6edf3"
+font = "monospace"

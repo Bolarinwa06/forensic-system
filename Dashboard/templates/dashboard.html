@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Forensic Intelligence Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <!-- External stylesheet -->
+  <link rel="stylesheet" href="../static/style.css"/>
+
+  <style>
+    :root {
+      --bg-deep:      #050d14;
+      --bg-panel:     #0a1822;
+      --bg-card:      #0e2030;
+      --accent-cyan:  #00e5ff;
+      --accent-amber: #ffab00;
+      --accent-red:   #ff3d57;
+      --accent-green: #00e676;
+      --border:       rgba(0,229,255,0.18);
+      --text-primary: #e0f7fa;
+      --text-muted:   #607d8b;
+      --font-mono:    'Share Tech Mono', monospace;
+      --font-ui:      'Exo 2', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,229,255,0.06) 0%, transparent 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,229,255,0.03) 39px, rgba(0,229,255,0.03) 40px),
+        repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,229,255,0.03) 39px, rgba(0,229,255,0.03) 40px);
+    }
+
+    /* ── NAVBAR ── */
+    .fid-navbar {
+      background: rgba(5,13,20,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      padding: 0 1.5rem;
+      height: 60px;
+    }
+    .fid-navbar .navbar-brand {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+      color: var(--accent-cyan) !important;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 30px; height: 30px;
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      color: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(0,229,255,0.4);
+    }
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 2px;
+      letter-spacing: 0.08em;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 6px var(--accent-green);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+    .nav-ts {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── LAYOUT ── */
+    .main-wrap {
+      padding: 1.5rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* ── STAT CARDS ── */
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .stat-card.cyan::before  { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .stat-card.amber::before { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .stat-card.red::before   { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .stat-card.green::before { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .stat-card:hover { border-color: rgba(0,229,255,0.4); }
+    .stat-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.8rem;
+      line-height: 1;
+      font-weight: 600;
+    }
+    .stat-card.cyan  .stat-value { color: var(--accent-cyan); }
+    .stat-card.amber .stat-value { color: var(--accent-amber); }
+    .stat-card.red   .stat-value { color: var(--accent-red); }
+    .stat-card.green .stat-value { color: var(--accent-green); }
+    .stat-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+    .stat-icon {
+      position: absolute;
+      right: 1rem; top: 50%;
+      transform: translateY(-50%);
+      font-size: 2.2rem;
+      opacity: 0.06;
+    }
+
+    /* ── PANEL CARDS ── */
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .panel-header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+    }
+    .panel-title i { font-size: 0.85rem; }
+    .panel-body { padding: 1rem; }
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── TABLES ── */
+    .fid-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.8rem;
+    }
+    .fid-table thead th {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 0.85rem;
+      white-space: nowrap;
+    }
+    .fid-table tbody td {
+      padding: 0.6rem 0.85rem;
+      border-bottom: 1px solid rgba(0,229,255,0.06);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+    .fid-table tbody tr { transition: background 0.15s; }
+    .fid-table tbody tr:hover { background: rgba(0,229,255,0.04); }
+    .fid-table tbody tr:last-child td { border-bottom: none; }
+    .table-wrap { overflow-x: auto; }
+
+    /* table badges */
+    .badge-type {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 2px;
+      background: rgba(0,229,255,0.1);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0,229,255,0.25);
+      text-transform: uppercase;
+    }
+    .badge-status-secure   { background: rgba(0,230,118,0.1); color: var(--accent-green); border-color: rgba(0,230,118,0.3); }
+    .badge-status-pending  { background: rgba(255,171,0,0.1);  color: var(--accent-amber); border-color: rgba(255,171,0,0.3); }
+    .badge-status-flagged  { background: rgba(255,61,87,0.1);  color: var(--accent-red);   border-color: rgba(255,61,87,0.3); }
+
+    /* risk bar */
+    .risk-wrap { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+    .risk-bar  { flex: 1; height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden; }
+    .risk-fill { height: 100%; border-radius: 2px; }
+    .risk-fill.low    { background: var(--accent-green); width: 25%; }
+    .risk-fill.medium { background: var(--accent-amber); width: 58%; }
+    .risk-fill.high   { background: var(--accent-red);   width: 88%; }
+    .risk-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      white-space: nowrap;
+    }
+    .risk-label.low    { color: var(--accent-green); }
+    .risk-label.medium { color: var(--accent-amber); }
+    .risk-label.high   { color: var(--accent-red); }
+
+    /* ── CHART ── */
+    .chart-container {
+      position: relative;
+      height: 280px;
+    }
+
+    /* ── ALERTS ── */
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(0,229,255,0.06);
+    }
+    .alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .alert-icon {
+      width: 28px; height: 28px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .alert-icon.critical { background: rgba(255,61,87,0.15);  color: var(--accent-red); }
+    .alert-icon.warning  { background: rgba(255,171,0,0.15);  color: var(--accent-amber); }
+    .alert-icon.info     { background: rgba(0,229,255,0.1);   color: var(--accent-cyan); }
+    .alert-content { flex: 1; }
+    .alert-msg {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .alert-ts {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+    .alert-badge {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      padding: 1px 7px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .alert-badge.critical { background: rgba(255,61,87,0.2);  color: var(--accent-red); }
+    .alert-badge.warning  { background: rgba(255,171,0,0.2);  color: var(--accent-amber); }
+    .alert-badge.info     { background: rgba(0,229,255,0.1);  color: var(--accent-cyan); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+    }
+    .empty-state i { font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.3; }
+
+    /* ── SECTION DIVIDER ── */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 1.5rem 0 1rem;
+    }
+    .section-divider span {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.2); border-radius: 3px; }
+
+    /* ── RESPONSIVE TWEAKS ── */
+    @media (max-width: 767.98px) {
+      .main-wrap { padding: 1rem; }
+      .fid-navbar { padding: 0 1rem; }
+      .nav-ts { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════ -->
+<nav class="navbar fid-navbar sticky-top">
+  <div class="d-flex align-items-center gap-3">
+    <a class="navbar-brand" href="#">
+      <span class="brand-icon"><i class="bi bi-cpu"></i></span>
+      FORENSIC INTELLIGENCE DASHBOARD
+    </a>
+    <span class="nav-badge badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25">
+      RESTRICTED
+    </span>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span class="nav-ts d-none d-md-block" id="navClock"></span>
+    <div class="d-flex align-items-center gap-2">
+      <div class="status-dot"></div>
+      <span class="nav-ts">LIVE</span>
+    </div>
+    <a href="#" class="btn btn-sm"
+       style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.1em;
+              color:var(--text-muted);border:1px solid var(--border);padding:3px 10px;border-radius:3px;">
+      <i class="bi bi-person-lock me-1"></i>ANALYST_01
+    </a>
+  </div>
+</nav>
+
+
+<!-- ════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════ -->
+<div class="main-wrap">
+
+  <!-- ── STAT STRIP ── -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="stat-card cyan">
+        <div class="stat-label">Total Evidence</div>
+        <div class="stat-value">{{ data|length if data else '—' }}</div>
+        <div class="stat-sub">Items indexed</div>
+        <i class="bi bi-archive stat-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card amber">
+        <div class="stat-label">AI Predictions</div>
+        <div class="stat-value">{{ predictions|length if predictions else '—' }}</div>
+        <div class="stat-sub">Models evaluated</div>
+        <i class="bi bi-robot stat-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card red">
+        <div class="stat-label">Critical Alerts</div>
+        <div class="stat-value">3</div>
+        <div class="stat-sub">Require attention</div>
+        <i class="bi bi-exclamation-triangle stat-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card green">
+        <div class="stat-label">Case Status</div>
+        <div class="stat-value" style="font-size:1.1rem;padding-top:4px;">ACTIVE</div>
+        <div class="stat-sub">Investigation #FID-2024</div>
+        <i class="bi bi-shield-check stat-icon"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ROW 1: Evidence + Alerts ── -->
+  <div class="section-divider"><span>Evidence &amp; Alerts</span></div>
+  <div class="row g-3 mb-3">
+
+    <!-- Evidence Table -->
+    <div class="col-lg-8">
+      <div class="panel-card h-100">
+        <div class="panel-header">
+          <h6 class="panel-title">
+            <i class="bi bi-archive"></i> Evidence Registry
+          </h6>
+          <div class="d-flex align-items-center gap-2">
+            <span class="panel-meta">CASE #FID-2024-0409</span>
+            <button class="btn btn-sm"
+              style="font-family:var(--font-mono);font-size:0.6rem;letter-spacing:0.08em;
+                     color:var(--accent-cyan);border:1px solid rgba(0,229,255,0.3);
+                     padding:2px 10px;border-radius:2px;">
+              EXPORT
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="fid-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Evidence ID</th>
+                <th>Type</th>
+                <th>Source</th>
+                <th>Collected</th>
+                <th>Hash (SHA-256)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {# Flask loop — rendered when data is populated #}
+              {% if data %}
+                {% for item in data %}
+                <tr>
+                  <td class="text-muted" style="font-family:var(--font-mono);font-size:0.7rem;">
+                    {{ loop.index }}
+                  </td>
+                  <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">
+                    {{ item.id }}
+                  </td>
+                  <td><span class="badge-type">{{ item.type }}</span></td>
+                  <td>{{ item.source }}</td>
+                  <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">
+                    {{ item.collected }}
+                  </td>
+                  <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">
+                    {{ item.hash[:20] }}…
+                  </td>
+                  <td>
+                    <span class="badge-type badge-status-{{ item.status|lower }}">
+                      {{ item.status }}
+                    </span>
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+              {# Static placeholder rows — remove when Flask data is live #}
+              <tr>
+                <td class="text-muted" style="font-family:var(--font-mono);font-size:0.7rem;">01</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00142</td>
+                <td><span class="badge-type">DISK IMAGE</span></td>
+                <td>Workstation #7</td>
+                <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">2024-04-09 08:14</td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">a3f9c12d88b4e771…</td>
+                <td><span class="badge-type badge-status-secure">SECURE</span></td>
+              </tr>
+              <tr>
+                <td class="text-muted" style="font-family:var(--font-mono);font-size:0.7rem;">02</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00143</td>
+                <td><span class="badge-type">MEMORY DUMP</span></td>
+                <td>Server-Prod-03</td>
+                <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">2024-04-09 09:31</td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">7bc04e21f93a5d08…</td>
+                <td><span class="badge-type badge-status-pending">PENDING</span></td>
+              </tr>
+              <tr>
+                <td class="text-muted" style="font-family:var(--font-mono);font-size:0.7rem;">03</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00144</td>
+                <td><span class="badge-type">NETWORK LOG</span></td>
+                <td>Firewall-01</td>
+                <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">2024-04-09 10:05</td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">2d9fe8a147c63b51…</td>
+                <td><span class="badge-type badge-status-flagged">FLAGGED</span></td>
+              </tr>
+              <tr>
+                <td class="text-muted" style="font-family:var(--font-mono);font-size:0.7rem;">04</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00145</td>
+                <td><span class="badge-type">EMAIL ARCHIVE</span></td>
+                <td>Exchange Srv</td>
+                <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">2024-04-09 11:22</td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">5af312bc90e14d73…</td>
+                <td><span class="badge-type badge-status-secure">SECURE</span></td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts Panel -->
+    <div class="col-lg-4">
+      <div class="panel-card h-100">
+        <div class="panel-header">
+          <h6 class="panel-title">
+            <i class="bi bi-bell"></i> Alerts Panel
+          </h6>
+          <span class="panel-meta">REAL-TIME</span>
+        </div>
+        <div class="panel-body">
+
+          <div class="alert-item">
+            <div class="alert-icon critical"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div class="alert-content">
+              <div class="alert-msg">Unauthorized access attempt detected on EVD-00143</div>
+              <div class="alert-ts">2024-04-09 · 11:47:03 UTC</div>
+            </div>
+            <span class="alert-badge critical">CRITICAL</span>
+          </div>
+
+          <div class="alert-item">
+            <div class="alert-icon warning"><i class="bi bi-shield-exclamation"></i></div>
+            <div class="alert-content">
+              <div class="alert-msg">Hash mismatch on Network Log EVD-00144 — integrity check failed</div>
+              <div class="alert-ts">2024-04-09 · 11:12:55 UTC</div>
+            </div>
+            <span class="alert-badge warning">WARNING</span>
+          </div>
+
+          <div class="alert-item">
+            <div class="alert-icon critical"><i class="bi bi-fire"></i></div>
+            <div class="alert-content">
+              <div class="alert-msg">AI model flagged anomalous exfiltration pattern — confidence 94%</div>
+              <div class="alert-ts">2024-04-09 · 10:58:11 UTC</div>
+            </div>
+            <span class="alert-badge critical">CRITICAL</span>
+          </div>
+
+          <div class="alert-item">
+            <div class="alert-icon info"><i class="bi bi-info-circle"></i></div>
+            <div class="alert-content">
+              <div class="alert-msg">New evidence item EVD-00145 ingested and queued for analysis</div>
+              <div class="alert-ts">2024-04-09 · 10:31:44 UTC</div>
+            </div>
+            <span class="alert-badge info">INFO</span>
+          </div>
+
+          <div class="alert-item">
+            <div class="alert-icon warning"><i class="bi bi-clock-history"></i></div>
+            <div class="alert-content">
+              <div class="alert-msg">Chain of custody audit overdue for EVD-00142 (72h threshold)</div>
+              <div class="alert-ts">2024-04-09 · 09:00:00 UTC</div>
+            </div>
+            <span class="alert-badge warning">WARNING</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div><!-- /row 1 -->
+
+  <!-- ── ROW 2: AI Predictions + Chart ── -->
+  <div class="section-divider"><span>AI Analysis &amp; Risk Visualization</span></div>
+  <div class="row g-3">
+
+    <!-- AI Predictions Table -->
+    <div class="col-lg-6">
+      <div class="panel-card h-100">
+        <div class="panel-header">
+          <h6 class="panel-title">
+            <i class="bi bi-robot"></i> AI Predictions
+          </h6>
+          <span class="panel-meta">MODEL v2.4.1</span>
+        </div>
+        <div class="table-wrap">
+          <table class="fid-table">
+            <thead>
+              <tr>
+                <th>Evidence ID</th>
+                <th>Prediction</th>
+                <th>Confidence</th>
+                <th>Risk Level</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if predictions %}
+                {% for pred in predictions %}
+                <tr>
+                  <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">
+                    {{ pred.evidence_id }}
+                  </td>
+                  <td>{{ pred.prediction }}</td>
+                  <td style="font-family:var(--font-mono);font-size:0.72rem;">{{ pred.confidence }}%</td>
+                  <td>
+                    <div class="risk-wrap">
+                      <div class="risk-bar">
+                        <div class="risk-fill {{ pred.risk|lower }}"></div>
+                      </div>
+                      <span class="risk-label {{ pred.risk|lower }}">{{ pred.risk|upper }}</span>
+                    </div>
+                  </td>
+                  <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">
+                    {{ pred.timestamp }}
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+              <!-- Placeholder rows -->
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00142</td>
+                <td>Benign file system activity</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;">82%</td>
+                <td>
+                  <div class="risk-wrap">
+                    <div class="risk-bar"><div class="risk-fill low"></div></div>
+                    <span class="risk-label low">LOW</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">09:01 UTC</td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00143</td>
+                <td>Suspected credential harvesting</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;">94%</td>
+                <td>
+                  <div class="risk-wrap">
+                    <div class="risk-bar"><div class="risk-fill high"></div></div>
+                    <span class="risk-label high">HIGH</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">10:44 UTC</td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00144</td>
+                <td>Lateral movement detected</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;">71%</td>
+                <td>
+                  <div class="risk-wrap">
+                    <div class="risk-bar"><div class="risk-fill medium"></div></div>
+                    <span class="risk-label medium">MED</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">11:03 UTC</td>
+              </tr>
+              <tr>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-cyan);">EVD-00145</td>
+                <td>Phishing artefacts in mail headers</td>
+                <td style="font-family:var(--font-mono);font-size:0.72rem;">88%</td>
+                <td>
+                  <div class="risk-wrap">
+                    <div class="risk-bar"><div class="risk-fill high"></div></div>
+                    <span class="risk-label high">HIGH</span>
+                  </div>
+                </td>
+                <td style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted);">11:29 UTC</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graph Area -->
+    <div class="col-lg-6">
+      <div class="panel-card h-100">
+        <div class="panel-header">
+          <h6 class="panel-title">
+            <i class="bi bi-graph-up"></i> Risk Score Timeline
+          </h6>
+          <div class="d-flex align-items-center gap-3">
+            <span class="panel-meta">LAST 24H</span>
+            <div class="d-flex align-items-center gap-2" style="font-size:0.65rem;font-family:var(--font-mono);">
+              <span style="color:var(--accent-red);">━</span>
+              <span style="color:var(--text-muted);">RISK</span>
+              <span style="color:var(--accent-cyan);margin-left:6px;">━</span>
+              <span style="color:var(--text-muted);">THRESHOLD</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-container">
+            <canvas id="riskChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /row 2 -->
+
+  <!-- Footer -->
+  <div class="d-flex justify-content-between align-items-center mt-4 pt-3"
+       style="border-top:1px solid var(--border);">
+    <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.1em;">
+      FORENSIC INTELLIGENCE DASHBOARD · CASE #FID-2024-0409
+    </span>
+    <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.1em;">
+      © 2024 FORENSIC DIVISION · RESTRICTED ACCESS
+    </span>
+  </div>
+
+</div><!-- /main-wrap -->
+
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  /* ── Clock ── */
+  function updateClock() {
+    const el = document.getElementById('navClock');
+    if (el) el.textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── Risk Chart ── */
+  (function () {
+    const ctx = document.getElementById('riskChart').getContext('2d');
+
+    const labels = ['00:00','02:00','04:00','06:00','08:00','10:00','12:00',
+                    '14:00','16:00','18:00','20:00','22:00','Now'];
+
+    /* Replace with Flask-injected data as needed */
+    const riskScores = [12, 18, 14, 22, 35, 48, 67, 55, 72, 88, 91, 76, 94];
+    const threshold  = new Array(labels.length).fill(60);
+
+    const gradFill = ctx.createLinearGradient(0, 0, 0, 280);
+    gradFill.addColorStop(0,   'rgba(255,61,87,0.35)');
+    gradFill.addColorStop(1,   'rgba(255,61,87,0)');
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Risk Score',
+            data: riskScores,
+            borderColor: '#ff3d57',
+            backgroundColor: gradFill,
+            borderWidth: 2,
+            tension: 0.45,
+            fill: true,
+            pointRadius: 3,
+            pointBackgroundColor: '#ff3d57',
+            pointBorderColor: '#050d14',
+            pointBorderWidth: 1.5,
+          },
+          {
+            label: 'Alert Threshold',
+            data: threshold,
+            borderColor: 'rgba(0,229,255,0.45)',
+            borderWidth: 1.5,
+            borderDash: [6, 4],
+            pointRadius: 0,
+            fill: false,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0a1822',
+            borderColor: 'rgba(0,229,255,0.2)',
+            borderWidth: 1,
+            titleColor: '#00e5ff',
+            bodyColor: '#e0f7fa',
+            titleFont: { family: "'Share Tech Mono', monospace", size: 11 },
+            bodyFont:  { family: "'Share Tech Mono', monospace", size: 11 },
+            padding: 10,
+          }
+        },
+        scales: {
+          x: {
+            grid:  { color: 'rgba(0,229,255,0.05)', drawBorder: false },
+            ticks: { color: '#607d8b', font: { family: "'Share Tech Mono', monospace", size: 10 } }
+          },
+          y: {
+            min: 0, max: 100,
+            grid:  { color: 'rgba(0,229,255,0.05)', drawBorder: false },
+            ticks: {
+              color: '#607d8b',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+              callback: v => v + '%'
+            }
+          }
+        }
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
